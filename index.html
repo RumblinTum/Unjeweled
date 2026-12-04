@@ -972,7 +972,7 @@ async function cascadeRun(preset,swapPos,firstFx){
       if(k===undefined) k=run.cells[len>>1];
       if(used.has(k)) continue;
       used.add(k);
-      creations.push({k,special,color:special===2?-1:run.color});
+      creations.push({k,special,color:special===2?-1:run.color,cells:run.cells});
     }
     if(!saga) for(const sq of m.squares){
       if(sq.cells.some(k=>claimed.has(k))) continue;
@@ -981,7 +981,7 @@ async function cascadeRun(preset,swapPos,firstFx){
       if(k===undefined) k=sq.cells[0];
       if(used.has(k)) continue;
       used.add(k);
-      creations.push({k,special:1,color:sq.color});
+      creations.push({k,special:1,color:sq.color,cells:sq.cells});
     }
     const q=[...clear],booms=[],novas=[],stars=[],stripes=[],cubes=[],prisms=[],keep=new Set();
     const add=k=>{if(!clear.has(k)&&at(k)){clear.add(k);q.push(k)}};
@@ -1108,7 +1108,10 @@ async function cascadeRun(preset,swapPos,firstFx){
     await wait(saga?200+maxD:150);
     for(const k of [...ks,...destroyed]) board[k/N|0][k%N]=null;
     for(const cr of creations){
-      placeSpecial(cr.k,{id:nextId++,color:cr.color,special:cr.special});
+      // a wrapped candy waiting for its second blast keeps its cell; the new special takes a free cell of the same match
+      const k=at(cr.k)?cr.cells.find(j=>!at(j)&&!holes.has(j)):cr.k;
+      if(k===undefined) continue;
+      placeSpecial(k,{id:nextId++,color:cr.color,special:cr.special});
       badge({1:'flame',2:'cube',3:'star',4:'nova',7:'striped',8:'striped',9:'wrapped'}[cr.special]);
     }
     for(const cv2 of conversions){const g=at(cv2.k);if(g) placeSpecial(cv2.k,{...strip(g),id:nextId++,special:cv2.special})}
