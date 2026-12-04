@@ -38,8 +38,20 @@ body.blazing #fire{opacity:1}
 body:not(.blazing) #fire{animation:none}
 body.blazing #board{box-shadow:inset 0 0 0 2px #ffb347,0 0 30px #ff7b00}
 @keyframes flicker{to{transform:scaleY(1.08);filter:brightness(1.2)}}
-#app{width:min(calc(100vw - 16px),calc(100dvh - 265px),520px);display:flex;flex-direction:column;gap:8px;margin:auto 0}
-body.saga #app{width:min(calc(100vw - 16px),calc(100dvh - 295px),520px)}
+#app{width:min(calc(100vw - 16px),calc(100vh - 265px),520px);width:min(calc(100vw - 16px),calc(100dvh - 265px),520px);display:flex;flex-direction:column;gap:8px;margin:auto 0}
+body.saga #app{width:min(calc(100vw - 16px),calc(100vh - 295px),520px);width:min(calc(100vw - 16px),calc(100dvh - 295px),520px)}
+/* Phones on their side: board on the left at full height, scores and buttons beside it */
+@media (orientation:landscape) and (max-height:540px){
+  body{padding:max(8px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));justify-content:center}
+  #app,body.saga #app{--b:min(calc(100vh - 16px),calc(100vw - 270px));--b:min(calc(100dvh - max(8px,env(safe-area-inset-top)) - max(8px,env(safe-area-inset-bottom))),
+      calc(100vw - 254px - max(8px,env(safe-area-inset-left)) - max(8px,env(safe-area-inset-right))));
+    width:auto;height:var(--b);display:grid;grid-template-columns:var(--b) minmax(220px,340px);grid-template-rows:1fr repeat(7,auto) 1fr;column-gap:14px;row-gap:6px;margin:auto}
+  #wrap{grid-column:1;grid-row:1/-1;width:var(--b)}
+  h1{grid-column:2;grid-row:2}#modeName{grid-column:2;grid-row:3;margin-top:0}.stats{grid-column:2;grid-row:4}#goal{grid-column:2;grid-row:5}
+  #progBar{grid-column:2;grid-row:6}.ignrow{grid-column:2;grid-row:7}.btns{grid-column:2;grid-row:8;flex-wrap:wrap}
+  .btns button{min-width:44px}
+  #replayBtn{bottom:12px;transform:translateX(-50%)}
+}
 h1{margin:0;text-align:center;font-size:clamp(20px,6vw,28px);letter-spacing:.04em;line-height:1.1;
   background:linear-gradient(90deg,#ffd6e7,#fff3b0,#b9fbc0,#a3c4f3,#e4c1f9);-webkit-background-clip:text;background-clip:text;color:transparent}
 #modeName{text-align:center;font-size:12px;opacity:.7;margin-top:-6px;letter-spacing:.1em;text-transform:uppercase}
