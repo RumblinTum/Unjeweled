@@ -1625,34 +1625,40 @@ function hudInfo(){
   return [mode==='zen'?'Zen Lv':'Level',level,(score-levelStart)/need(level),false];
 }
 let lastGoal='';
+// The HUD refreshes 10 times a second; only touch the DOM when a value actually changes
+const hudEl={},H=id=>hudEl[id]||(hudEl[id]=document.getElementById(id));
+function setText(id,v){const e=H(id);v=String(v);if(e._t!==v){e._t=v;e.textContent=v}}
+function setStyle(id,prop,v){const e=H(id),k='_s'+prop;if(e[k]!==v){e[k]=v;e.style[prop]=v}}
+const setCls=(id,c,on)=>{const e=H(id);if(e.classList.contains(c)!==!!on) e.classList.toggle(c,!!on)};
 function updateHUD(){
   const now=performance.now(),[label,val,prog,warn]=hudInfo(),saga=mode==='saga';
-  $('#modeName').textContent=MODES.find(x=>x[0]===mode)[1].replace(/^\S+ /,'');
-  $('#lvlLabel').textContent=label;
-  $('#level').textContent=val;
-  $('#score').textContent=score.toLocaleString();
-  $('#bestLabel').textContent=saga?'Level':'Best';
-  $('#best').textContent=saga?extra.n:(bests[mode]||0).toLocaleString();
-  $('#prog').style.width=Math.max(0,Math.min(100,prog*100))+'%';
-  $('#progBar').classList.toggle('warn',warn);
+  setText('modeName',MODES.find(x=>x[0]===mode)[1].replace(/^\S+ /,''));
+  setText('lvlLabel',label);
+  setText('level',val);
+  setText('score',score.toLocaleString());
+  setText('bestLabel',saga?'Level':'Best');
+  setText('best',saga?extra.n:(bests[mode]||0).toLocaleString());
+  setStyle('prog','width',Math.round(Math.max(0,Math.min(100,prog*100))*10)/10+'%');
+  setCls('progBar','warn',warn);
   if(saga){
     const html=extra.goals.map(g=>{const [f,txt]=goalState(g);return `<span class="chip${f>=1?' done':''}">${txt}</span>`}).join('');
-    if(html!==lastGoal){$('#goal').innerHTML=html;lastGoal=html}
+    if(html!==lastGoal){H('goal').innerHTML=html;lastGoal=html}
   }
-  $('#ign').style.width=(now<blazeUntil?(blazeUntil-now)/80:ignition)+'%';
-  const m=curMult();$('#mult').textContent='x'+m;$('#mult').classList.toggle('hot',m>1);
-  $('#soundBtn').textContent=soundOn?'🔊 Sound: On':'🔇 Sound: Off';
+  setStyle('ign','width',Math.round(now<blazeUntil?(blazeUntil-now)/80:ignition)+'%');
+  const m=curMult();setText('mult','x'+m);setCls('mult','hot',m>1);
+  setText('soundBtn',soundOn?'🔊 Sound: On':'🔇 Sound: Off');
   const h=Math.ceil((hintReadyAt-now)/1000);
-  $('#hintBtn').textContent=h>0?`💡${h}s`:saga?'💡':'💡 Hint';$('#hintBtn').classList.toggle('dim',h>0);
-  $('#detBtn').textContent='💥 '+(boosts.det||0);$('#detBtn').classList.toggle('dim',!boosts.det);
-  $('#timeBtn').style.display=mode==='blitz'?'':'none';$('#timeBtn').classList.toggle('dim',extraUsed);
+  setText('hintBtn',h>0?`💡${h}s`:saga?'💡':'💡 Hint');setCls('hintBtn','dim',h>0);
+  setText('detBtn','💥 '+(boosts.det||0));setCls('detBtn','dim',!boosts.det);
+  setStyle('timeBtn','display',mode==='blitz'?'':'none');setCls('timeBtn','dim',extraUsed);
   for(const [id,k,icon] of [['hammerBtn','hammer','🔨'],['switchBtn','switch','🔄'],['movesBtn','moves5','➕'],['fishBtn','fish','🐟']]){
-    $('#'+id).textContent=icon+(boosts[k]||0);$('#'+id).classList.toggle('dim',!boosts[k]);
+    setText(id,icon+(boosts[k]||0));setCls(id,'dim',!boosts[k]);
   }
-  $('#menuTip').textContent=saga?'Saves automatically. Boosters: 🔨 smash one candy · 🔄 swap any two · ➕ 5 more moves · 🐟 clears 3 jelly. Win levels to earn more.'
-    :'Saves automatically. 💥 Detonator blows up every special gem; earn one each level.';
+  setText('menuTip',saga?'Saves automatically. Boosters: 🔨 smash one candy · 🔄 swap any two · ➕ 5 more moves · 🐟 clears 3 jelly. Win levels to earn more.'
+    :'Saves automatically. 💥 Detonator blows up every special gem; earn one each level.');
 }
 setInterval(()=>{
+  if(document.hidden) return; // the Blitz clock and rising ice wait while the app is in the background
   const now=performance.now();
   if(now>=blazeUntil){
     if(document.body.classList.contains('blazing')){document.body.classList.remove('blazing');ignition=0}
