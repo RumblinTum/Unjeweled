@@ -1999,11 +1999,11 @@ boardEl.addEventListener('pointerdown',e=>{
   if(!e.isPrimary||e.button>0||replay||runOver) return; // ignore a second finger and right/middle clicks
   const k=keyFromPoint(e);if(k===null) return;
   if(armedTool==='hammer'){if(!busy) useHammer(k);return}
-  drag={k,x:e.clientX,y:e.clientY,moved:false};
+  drag={k,id:e.pointerId,x:e.clientX,y:e.clientY,moved:false};
   boardEl.setPointerCapture(e.pointerId);
 });
 boardEl.addEventListener('pointermove',e=>{
-  if(!drag||drag.moved) return;
+  if(!drag||drag.moved||e.pointerId!==drag.id) return;
   const dx=e.clientX-drag.x,dy=e.clientY-drag.y,cs=boardEl.clientWidth/N;
   if(Math.max(Math.abs(dx),Math.abs(dy))<cs*.3) return;
   drag.moved=true;
@@ -2013,11 +2013,11 @@ boardEl.addEventListener('pointermove',e=>{
 });
 boardEl.addEventListener('pointerup',e=>{
   unlockAudio(); // iOS Safari only lets audio start from touchend, not touchstart
-  if(!e.isPrimary) return;
-  if(drag&&!drag.moved) tap(drag.k);
+  if(!drag||e.pointerId!==drag.id) return;
+  if(!drag.moved) tap(drag.k);
   drag=null;
 });
-boardEl.addEventListener('pointercancel',e=>{if(e.isPrimary) drag=null});
+boardEl.addEventListener('pointercancel',e=>{if(drag&&e.pointerId===drag.id) drag=null});
 
 // ---------- keyboard ----------
 // Arrow keys move a cursor; Enter/Space works like a tap; Shift+arrow swaps straight away; H shows a hint

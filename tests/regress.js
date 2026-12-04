@@ -66,8 +66,11 @@ test('second finger does not hijack a swipe',async()=>{
   setBoard(t,PLAIN);
   ptr(t,'pointerdown',...cellXY(9));
   ptr(t,'pointerdown',...cellXY(40),{isPrimary:false,id:2});
-  const d=t.g('drag');
+  let d=t.g('drag');
   assert(d&&d.k===9,'second pointer replaced the first drag');
+  ptr(t,'pointermove',cellXY(40)[0]+40,cellXY(40)[1],{isPrimary:false,id:2});
+  d=t.g('drag');
+  assert(d&&!d.moved&&!t.g('busy'),'second finger moving swiped the first finger\'s gem');
 });
 
 test('selection highlight stays on the selected cell after gems fall',async()=>{
