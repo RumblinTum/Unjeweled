@@ -1,16 +1,14 @@
 {
-  "name": "tests",
+  "name": "unjeweled-tests",
   "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "description": "Headless tests for Unjeweled",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "node regress.js && node fuzz.js 40 1 && node fuzz.js 40 2",
+    "test:browser": "python3 layout.py && python3 browser.py"
   },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
   "type": "commonjs",
   "devDependencies": {
     "jsdom": "^26.1.0"
-  }
+  },
+  "private": true
 }

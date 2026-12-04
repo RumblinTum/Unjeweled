@@ -2,7 +2,7 @@
 // Game globals (top-level let/const) are reachable through g.eval('name').
 const fs=require('fs'),path=require('path');
 const {JSDOM,VirtualConsole}=require('jsdom');
-const HTML=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
+const HTML=fs.readFileSync(process.env.UNJ_HTML||path.join(__dirname,'..','index.html'),'utf8');
 
 function boot({storage={},speed=40,seed}={}){
   const errors=[];
