@@ -507,7 +507,7 @@ let timeLeft=0, extraUsed=false, runOver=false, overMsg='', bonusMult=0;
 let iceH=[], iceSpeed=[], iceT=0, flyMoves=0;
 let busy=false, selected=null, hintTimer=null, hinted=[], hintReadyAt=0;
 let pending=null, queued=0, chain=0, lastMatchAt=0, ignition=0, blazeUntil=0, moveBlazing=false;
-let rec=null, replay=null, replayRec=null;
+let rec=null, replay=null, replayRec=null, cascading=0;
 const els=new Map();
 
 // All in-move randomness goes through rnd() so a move can be recorded and replayed exactly
@@ -937,7 +937,9 @@ async function takePending(){
   return r;
 }
 
-async function cascade(preset,swapPos,firstFx){
+// Only a running cascade picks up a move made mid-air; see trySwap
+async function cascade(...a){cascading++;try{return await cascadeRun(...a)}finally{cascading--}}
+async function cascadeRun(preset,swapPos,firstFx){
   let step=0,movePts=0;
   while(true){
     // wrapped candies that already went off once explode a second time after the board settles
@@ -1206,14 +1208,26 @@ const fromSnap=s=>s.map(row=>row.map(g=>g&&{...g,id:nextId++}));
 async function trySwap(a,b){
   if(replay||runOver) return;
   if(mode==='saga'&&extra.moves<=0&&armedTool!=='switch') return;
-  if(busy){pending=[a,b];select(null);return}
+  // A move made while gems are falling joins the running cascade. Anything else that keeps the board
+  // busy (Mix, a level-up board, the bomb dial, Sugar Crush) would replay it later on a different board, so drop it.
+  if(busy){if(cascading) pending=[a,b];select(null);return}
   const force=armedTool==='switch';
   busy=true;stopHint();select(null);hideReplay();chocHit=false;
   rec={start:snapshot(),swap:[a,b],rng:[]};
-  const r=await applySwap(a,b,force);
-  if(!r){rec=null;busy=false;armHint();return}
-  if(force){boosts.switch--;setTool(null)}
-  const res=await cascade(r.preset,r.swapPos,r.fx);
+  let r,res;
+  cascading++;
+  try{
+    r=await applySwap(a,b,force);
+    if(r){
+      if(force){boosts.switch--;setTool(null)}
+      res=await cascade(r.preset,r.swapPos,r.fx);
+    }
+  }finally{cascading--}
+  if(!r){
+    rec=null;busy=false;armHint();
+    if(pending){const [p1,p2]=pending;pending=null;trySwap(p1,p2)}
+    return;
+  }
   const R=rec;rec=null;
   if(mode!=='saga'&&!R.invalid&&(res.steps>=4||res.pts>=4000)) offerReplay(R);
   if(res.pts>=5000) badge('bigmove');
