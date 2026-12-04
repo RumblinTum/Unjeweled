@@ -217,12 +217,26 @@ body.saga .pop .g{transform:none;opacity:1;animation:candyPop .24s ease-in var(-
 @keyframes sqv{45%{transform:scale(.86,1.16)}}
 @keyframes candyPop{0%{transform:scale(1)}30%{transform:scale(1.2);filter:brightness(2.4) saturate(.5)}100%{transform:scale(.1);opacity:0;filter:brightness(3)}}
 body.saga .float{animation:riseB 1.05s ease-out forwards}
+/* keyboard + screen reader */
+.sr{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0;padding:0}
+#board:focus{outline:none}
+#board:focus-visible{outline:3px solid #fff3b0;outline-offset:3px}
+#cursor{position:absolute;left:0;top:0;width:12.5%;height:12.5%;z-index:3;pointer-events:none;display:none;border-radius:12px;
+  box-shadow:inset 0 0 0 3px #fff,inset 0 0 0 5px rgba(0,0,0,.55);transition:transform .1s}
+#board:focus-visible #cursor{display:block}
+button:focus-visible{outline:3px solid #fff3b0;outline-offset:2px}
 @keyframes riseB{0%{transform:translate(-50%,-50%) scale(.4);opacity:0}18%{transform:translate(-50%,-50%) scale(1.25);opacity:1}32%{transform:translate(-50%,-50%) scale(1)}100%{transform:translate(-50%,-170%);opacity:0}}
+@media (prefers-reduced-motion:reduce){
+  body::before,#fire,body.blazing #ign,.flyo,.g .ov,.cube,body.saga .cbomb .g>svg,#replayTag,#wrap.shake{animation:none}
+  .flame .g,.star .g,.nova .g,.fruit .g,.striped .g,.wrapped .g,.prism .g>svg:first-child,.armed .g,.flyg.danger .g,.bomb.danger .bombc,.sel .g{animation:none}
+  .hint .g{animation:none;filter:drop-shadow(0 0 8px #fff3b0) brightness(1.35)}
+  #cursor{transition:none}
+}
 </style>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs id="defs"></defs></svg>
-<div id="fire"></div>
+<div id="fire" aria-hidden="true"></div>
 <div id="app">
   <h1>Unjeweled</h1>
   <div id="modeName">Classic</div>
@@ -235,27 +249,30 @@ body.saga .float{animation:riseB 1.05s ease-out forwards}
   <div class="bar" id="progBar"><i id="prog"></i></div>
   <div class="ignrow"><span>🔥</span><div class="bar"><i id="ign"></i></div><span id="mult">x1</span></div>
   <div id="wrap">
-    <div id="board"><div id="cells"></div><div id="dark"></div><div id="ice"></div></div>
-    <canvas id="cv"></canvas>
-    <div id="fx"></div>
+    <div id="board" tabindex="0" role="application" aria-roledescription="game board" aria-describedby="srCursor"
+      aria-label="Game board. Arrow keys move. Enter or Space picks a gem, then a neighbour to swap. Shift and an arrow swaps straight away. H shows a hint."><div id="cells"></div><div id="dark"></div><div id="ice"></div><div id="cursor"></div></div>
+    <canvas id="cv" aria-hidden="true"></canvas>
+    <div id="fx" aria-hidden="true"></div>
     <div id="flash"></div>
-    <div id="replayTag">REPLAY</div>
+    <div id="replayTag" aria-hidden="true">REPLAY</div>
     <button id="replayBtn">▶ Instant Replay</button>
   </div>
   <div class="btns">
-    <button id="hintBtn">💡 Hint</button>
-    <button id="shuffleBtn" class="no-saga">🔀 Mix</button>
-    <button id="detBtn" class="no-saga">💥 3</button>
-    <button id="timeBtn">⏱ +10</button>
-    <button id="hammerBtn" class="saga-only">🔨</button>
-    <button id="switchBtn" class="saga-only">🔄</button>
-    <button id="movesBtn" class="saga-only">➕</button>
-    <button id="fishBtn" class="saga-only">🐟</button>
-    <button id="menuBtn">☰</button>
+    <button id="hintBtn" aria-label="Hint">💡 Hint</button>
+    <button id="shuffleBtn" class="no-saga" aria-label="Mix the board">🔀 Mix</button>
+    <button id="detBtn" class="no-saga" aria-label="Detonator">💥 3</button>
+    <button id="timeBtn" aria-label="Add 10 seconds">⏱ +10</button>
+    <button id="hammerBtn" class="saga-only" aria-label="Lollipop hammer" aria-pressed="false">🔨</button>
+    <button id="switchBtn" class="saga-only" aria-label="Free switch" aria-pressed="false">🔄</button>
+    <button id="movesBtn" class="saga-only" aria-label="Five extra moves">➕</button>
+    <button id="fishBtn" class="saga-only" aria-label="Jelly fish">🐟</button>
+    <button id="menuBtn" aria-label="Menu">☰</button>
   </div>
+  <div id="sr" class="sr" aria-live="polite" aria-atomic="true"></div>
+  <div id="srCursor" class="sr" aria-live="polite" aria-atomic="true"></div>
 </div>
-<div class="modal" id="menu"><div class="card">
-  <h2>Menu</h2>
+<div class="modal" id="menu" role="dialog" aria-modal="true" aria-labelledby="menuH"><div class="card">
+  <h2 id="menuH">Menu</h2>
   <button id="mapBtn" class="saga-only">🗺️ Level map</button>
   <h3>Game modes</h3>
   <div id="modeList" style="display:flex;flex-direction:column;gap:6px"></div>
@@ -268,29 +285,29 @@ body.saga .float{animation:riseB 1.05s ease-out forwards}
   <p id="menuTip">Saves automatically. 💥 Detonator blows up every special gem; earn one each level.</p>
   <button class="close">Close</button>
 </div></div>
-<div id="nudge"><b>💾 Keep your progress safe</b>
+<div id="nudge" role="dialog" aria-label="Keep your progress safe"><b>💾 Keep your progress safe</b>
   <span>Safari can erase game data after 7 days away, and the Home Screen app keeps separate saves from Safari. A backup code lets you get it all back.</span>
   <div class="btns"><button id="nudgeCopy">📋 Copy backup code</button><button id="nudgeLater">Not now</button></div>
 </div>
-<div class="modal" id="badges"><div class="card">
-  <h2>Badges</h2>
+<div class="modal" id="badges" role="dialog" aria-modal="true" aria-labelledby="badgesH"><div class="card">
+  <h2 id="badgesH">Badges</h2>
   <div id="badgeList" style="display:flex;flex-direction:column;gap:6px"></div>
   <button class="close">Close</button>
 </div></div>
-<div class="modal" id="over"><div class="card">
+<div class="modal" id="over" role="dialog" aria-modal="true" aria-labelledby="overTitle"><div class="card">
   <h2 id="overTitle">Time's up!</h2>
   <div class="big" id="overScore">0</div>
   <p id="overBest"></p>
   <button id="againBtn">🔁 Play again</button>
   <button id="backBtn">↩ Back to my game</button>
 </div></div>
-<div class="modal" id="spinner"><div class="card">
-  <h2>💣 Disarm the bomb!</h2>
+<div class="modal" id="spinner" role="dialog" aria-modal="true" aria-labelledby="spinnerH"><div class="card">
+  <h2 id="spinnerH">💣 Disarm the bomb!</h2>
   <p id="spinMsg">Tap STOP when the needle is in the green</p>
   <div class="dial" id="dial"><div id="needle"></div></div>
   <button id="stopBtn" style="font-size:20px;padding:14px">STOP</button>
 </div></div>
-<div class="modal" id="start"><div class="card">
+<div class="modal" id="start" role="dialog" aria-modal="true" aria-labelledby="startTitle"><div class="card">
   <h2 id="startTitle">Level 1</h2>
   <div class="goals" id="startGoals"></div>
   <p id="startMoves"></p>
@@ -300,8 +317,8 @@ body.saga .float{animation:riseB 1.05s ease-out forwards}
   <button id="playBtn" style="background:#ff6b9d;font-size:18px;padding:12px">▶ Play</button>
   <button class="openMap">🗺️ Level map</button>
 </div></div>
-<div class="modal" id="win"><div class="card">
-  <h2>Level complete! 🎉</h2>
+<div class="modal" id="win" role="dialog" aria-modal="true" aria-labelledby="winH"><div class="card">
+  <h2 id="winH">Level complete! 🎉</h2>
   <div class="stars" id="winStars"></div>
   <div class="big" id="winScore">0</div>
   <p id="winReward"></p>
@@ -309,15 +326,15 @@ body.saga .float{animation:riseB 1.05s ease-out forwards}
   <button id="replayLvlBtn">🔁 Play again</button>
   <button class="openMap">🗺️ Level map</button>
 </div></div>
-<div class="modal" id="fail"><div class="card">
+<div class="modal" id="fail" role="dialog" aria-modal="true" aria-labelledby="failTitle"><div class="card">
   <h2 id="failTitle">Out of moves!</h2>
   <p id="failMsg"></p>
   <button id="failMovesBtn" style="background:#ff6b9d">➕ 5 more moves</button>
   <button id="retryBtn">🔁 Try again</button>
   <button class="openMap">🗺️ Level map</button>
 </div></div>
-<div class="modal" id="map"><div class="card">
-  <h2>🗺️ Level map</h2>
+<div class="modal" id="map" role="dialog" aria-modal="true" aria-labelledby="mapH"><div class="card">
+  <h2 id="mapH">🗺️ Level map</h2>
   <p id="mapStars"></p>
   <div class="mapgrid" id="mapGrid"></div>
   <button id="mapClose">Close</button>
@@ -779,10 +796,20 @@ function fx(cls,k,html){
   const [x,y]=cellCenterPct(k);d.style.left=x+'%';d.style.top=y+'%';
   if(html) d.innerHTML=html;
   fxEl.appendChild(d);d.addEventListener('animationend',()=>d.remove());
+  setTimeout(()=>d.remove(),3000);
 }
 function toast(text,kind){
   const d=document.createElement('div');d.className='toast'+(kind?' '+kind:'');d.textContent=text;
   fxEl.appendChild(d);d.addEventListener('animationend',()=>d.remove());
+  setTimeout(()=>d.remove(),3000); // in case animationend never fires
+  say(text);
+}
+// Screen reader announcements: everything said within a second is read together
+let srQ=[],srT=null;
+function say(text){
+  if(replay) return;
+  srQ.push(text);$('#sr').textContent=srQ.join('. ');
+  clearTimeout(srT);srT=setTimeout(()=>{srQ=[]},1000);
 }
 function shake(){wrapEl.classList.remove('shake');wrapEl.offsetWidth;wrapEl.classList.add('shake')}
 function pulseBg(){document.body.classList.add('pulse');setTimeout(()=>document.body.classList.remove('pulse'),250)}
@@ -1236,6 +1263,7 @@ async function trySwap(a,b){
   if(mode!=='saga'&&!R.invalid&&(res.steps>=4||res.pts>=4000)) offerReplay(R);
   if(res.pts>=5000) badge('bigmove');
   await afterMoves(force);
+  say(`Score ${score.toLocaleString()}`+(mode==='saga'&&!runOver?`, ${extra.moves} moves left`:''));
   busy=false;
   if(runOver) return;
   if(pending){const [p1,p2]=pending;pending=null;trySwap(p1,p2)}
@@ -1509,6 +1537,7 @@ function setTool(t){
   armedTool=t;
   boardEl.classList.toggle('tool',!!t);
   $('#hammerBtn').classList.toggle('cur',t==='hammer');$('#switchBtn').classList.toggle('cur',t==='switch');
+  $('#hammerBtn').setAttribute('aria-pressed',t==='hammer');$('#switchBtn').setAttribute('aria-pressed',t==='switch');
 }
 async function boostCascade(cells){
   busy=true;stopHint();select(null);chocHit=true;
@@ -1629,6 +1658,8 @@ let lastGoal='';
 const hudEl={},H=id=>hudEl[id]||(hudEl[id]=document.getElementById(id));
 function setText(id,v){const e=H(id);v=String(v);if(e._t!==v){e._t=v;e.textContent=v}}
 function setStyle(id,prop,v){const e=H(id),k='_s'+prop;if(e[k]!==v){e[k]=v;e.style[prop]=v}}
+function setAttr(id,a,v){const e=H(id),k='_a'+a;if(e[k]!==v){e[k]=v;e.setAttribute(a,v)}}
+const BTN_NAME={hammerBtn:'Lollipop hammer',switchBtn:'Free switch',movesBtn:'Five extra moves',fishBtn:'Jelly fish'};
 const setCls=(id,c,on)=>{const e=H(id);if(e.classList.contains(c)!==!!on) e.classList.toggle(c,!!on)};
 function updateHUD(){
   const now=performance.now(),[label,val,prog,warn]=hudInfo(),saga=mode==='saga';
@@ -1652,8 +1683,10 @@ function updateHUD(){
   setText('detBtn','💥 '+(boosts.det||0));setCls('detBtn','dim',!boosts.det);
   setStyle('timeBtn','display',mode==='blitz'?'':'none');setCls('timeBtn','dim',extraUsed);
   for(const [id,k,icon] of [['hammerBtn','hammer','🔨'],['switchBtn','switch','🔄'],['movesBtn','moves5','➕'],['fishBtn','fish','🐟']]){
-    setText(id,icon+(boosts[k]||0));setCls(id,'dim',!boosts[k]);
+    setText(id,icon+(boosts[k]||0));setCls(id,'dim',!boosts[k]);setAttr(id,'aria-label',BTN_NAME[id]+', '+(boosts[k]||0)+' left');
   }
+  setAttr('detBtn','aria-label','Detonator, '+(boosts.det||0)+' left');
+  setAttr('hintBtn','aria-label',h>0?`Hint, ready in ${h} seconds`:'Hint');
   setText('menuTip',saga?'Saves automatically. Boosters: 🔨 smash one candy · 🔄 swap any two · ➕ 5 more moves · 🐟 clears 3 jelly. Win levels to earn more.'
     :'Saves automatically. 💥 Detonator blows up every special gem; earn one each level.');
 }
@@ -1973,6 +2006,73 @@ boardEl.addEventListener('pointerup',e=>{
   drag=null;
 });
 boardEl.addEventListener('pointercancel',e=>{if(e.isPrimary) drag=null});
+
+// ---------- keyboard ----------
+// Arrow keys move a cursor; Enter/Space works like a tap; Shift+arrow swaps straight away; H shows a hint
+let cur=0;
+const GEM_NAME=['red','orange','yellow','green','blue','purple','white'],CANDY_NAME=['red','orange','yellow','green','blue','purple','pink'];
+const SPECIAL_NAME={1:'flame',3:'star',4:'supernova',5:'fruit',6:'prism',7:'striped across',8:'striped down',9:'wrapped'};
+function describe(k){
+  const g=at(k),saga=mode==='saga';
+  if(!g) return 'empty';
+  let t;
+  if(g.dirt) t='dirt'+(g.dirt>1?`, ${g.dirt} layers`:'');
+  else if(g.block) t=(BLOCK_NAME[g.block]||'blocker')+(g.hp>1?`, ${g.hp} layers`:'');
+  else if(g.ing) t='nut ingredient';
+  else if(g.special===2) t=saga?'colour bomb':'hypercube';
+  else t=(saga?CANDY_NAME:GEM_NAME)[g.color]+(SPECIAL_NAME[g.special]?' '+SPECIAL_NAME[g.special]:'')+(saga?' candy':' gem');
+  if(g.locked) t+=', locked';
+  if(g.bomb!==undefined) t+=`, bomb ${g.bomb|0}`;
+  if(g.fly) t+=', butterfly';
+  if(g.time) t+=', plus 5 seconds';
+  if(saga&&extra.jelly&&extra.jelly[k]>0) t+=', on jelly';
+  return t;
+}
+function showCursor(){
+  $('#cursor').style.transform=`translate(${cur%N*100}%,${(cur/N|0)*100}%)`;
+  $('#srCursor').textContent=`Row ${(cur/N|0)+1}, column ${cur%N+1}: ${describe(cur)}${selected===cur?', picked':''}`;
+}
+const DIRS={ArrowLeft:[0,-1],ArrowRight:[0,1],ArrowUp:[-1,0],ArrowDown:[1,0]};
+boardEl.addEventListener('keydown',e=>{
+  if(menuOpen()||e.ctrlKey||e.metaKey||e.altKey) return;
+  unlockAudio();
+  const d=DIRS[e.key];
+  if(d){
+    e.preventDefault();
+    const r=(cur/N|0)+d[0],c=cur%N+d[1];
+    if(r<0||r>=N||c<0||c>=N) return;
+    const k=r*N+c;
+    if(e.shiftKey&&!replay&&!runOver&&armedTool!=='hammer') trySwap(cur,k);
+    cur=k;showCursor();
+  }else if(e.key==='Enter'||e.key===' '){
+    e.preventDefault();
+    if(replay||runOver) return;
+    if(armedTool==='hammer'){if(!busy) useHammer(cur);return}
+    tap(cur);showCursor();
+  }else if(e.key==='Escape'){
+    if(selected!==null||armedTool){e.preventDefault();e.stopPropagation();select(null);setTool(null);showCursor()}
+  }else if(e.key==='h'||e.key==='H') $('#hintBtn').onclick();
+});
+boardEl.addEventListener('focus',showCursor);
+// Dialogs: focus moves into a dialog when it opens, Tab stays inside it, Escape closes the ones that have a Close button
+const dialogButtons=m=>[...m.querySelectorAll('button:not([disabled])')].filter(b=>b.getClientRects().length);
+const modalMO=new MutationObserver(()=>{
+  const open=$('.modal.open');
+  if(open&&!open.contains(document.activeElement)) dialogButtons(open)[0]?.focus();
+});
+document.querySelectorAll('.modal').forEach(m=>modalMO.observe(m,{attributes:true,attributeFilter:['class']}));
+document.addEventListener('keydown',e=>{
+  const open=$('.modal.open');
+  if(!open) return;
+  if(e.key==='Escape'){const c=open.querySelector('.close,#mapClose');if(c){e.preventDefault();c.click()}}
+  else if(e.key==='Tab'){
+    const f=dialogButtons(open);
+    if(!f.length) return;
+    const i=f.indexOf(document.activeElement);
+    if(e.shiftKey&&i<=0){e.preventDefault();f[f.length-1].focus()}
+    else if(!e.shiftKey&&(i===-1||i===f.length-1)){e.preventDefault();f[0].focus()}
+  }
+});
 
 function closeModals(){document.querySelectorAll('.modal').forEach(m=>m.classList.remove('open'))}
 $('#hintBtn').onclick=()=>{
