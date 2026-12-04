@@ -1237,8 +1237,10 @@ async function trySwap(a,b){
   if(pending){const [p1,p2]=pending;pending=null;trySwap(p1,p2)}
 }
 async function afterMove(isBoost){
-  if(!isBoost&&(mode==='classic'||mode==='saga')) await tickBombs();
-  if(!isBoost&&mode==='saga'&&!runOver) chocolateSpread();
+  // A Saga move that meets the goals wins straight away: no bomb tick or chocolate spread can take it back
+  const won=mode==='saga'&&goalsDone()&&(extra.moves<=0||!extra.goals.every(g=>g.t==='score'));
+  if(!isBoost&&!won&&(mode==='classic'||mode==='saga')) await tickBombs();
+  if(!isBoost&&!won&&mode==='saga'&&!runOver) chocolateSpread();
   if(mode==='saga'&&!runOver) await sagaCheck();
   if(!isBoost&&mode==='fly') await flyStep();
   if(mode==='mine') await mineStep();
