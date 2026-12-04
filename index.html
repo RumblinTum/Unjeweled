@@ -599,6 +599,7 @@ function sync(){
     if(el) setPos(el,r,c);else makeEl(g,r,c);
   }
   for(const [id,el] of els) if(!alive.has(id)){el.remove();els.delete(id)}
+  if(selected!==null) showSel();
 }
 function resync(){boardEl.classList.add('noanim');sync();boardEl.offsetWidth;boardEl.classList.remove('noanim')}
 function dropIn(){
@@ -1917,10 +1918,16 @@ function play(type,level=1){
 }
 
 // ---------- input ----------
+// The selection is a cell, so the highlight follows whichever gem is in that cell (gems can fall while one is selected)
 function select(k){
-  if(selected!==null){const g=at(selected);if(g) els.get(g.id)?.classList.remove('sel')}
-  selected=null;
-  if(k!==null&&at(k)){selected=k;els.get(at(k).id).classList.add('sel')}
+  selected=k!==null&&at(k)?k:null;
+  showSel();
+}
+function showSel(){
+  boardEl.querySelectorAll('.gem.sel').forEach(e=>e.classList.remove('sel'));
+  if(selected===null) return;
+  const g=at(selected);
+  if(g) els.get(g.id)?.classList.add('sel');else selected=null;
 }
 function tap(k){
   if(replay||runOver) return;
@@ -1938,7 +1945,7 @@ function keyFromPoint(e){
 let drag=null;
 boardEl.addEventListener('pointerdown',e=>{
   unlockAudio();
-  if(replay||runOver) return;
+  if(!e.isPrimary||e.button>0||replay||runOver) return; // ignore a second finger and right/middle clicks
   const k=keyFromPoint(e);if(k===null) return;
   if(armedTool==='hammer'){if(!busy) useHammer(k);return}
   drag={k,x:e.clientX,y:e.clientY,moved:false};
@@ -1953,8 +1960,13 @@ boardEl.addEventListener('pointermove',e=>{
   const [rr,cc]=Math.abs(dx)>Math.abs(dy)?[r,c+Math.sign(dx)]:[r+Math.sign(dy),c];
   if(rr>=0&&rr<N&&cc>=0&&cc<N) trySwap(drag.k,rr*N+cc);
 });
-boardEl.addEventListener('pointerup',()=>{if(drag&&!drag.moved) tap(drag.k);drag=null});
-boardEl.addEventListener('pointercancel',()=>{drag=null});
+boardEl.addEventListener('pointerup',e=>{
+  unlockAudio(); // iOS Safari only lets audio start from touchend, not touchstart
+  if(!e.isPrimary) return;
+  if(drag&&!drag.moved) tap(drag.k);
+  drag=null;
+});
+boardEl.addEventListener('pointercancel',e=>{if(e.isPrimary) drag=null});
 
 function closeModals(){document.querySelectorAll('.modal').forEach(m=>m.classList.remove('open'))}
 $('#hintBtn').onclick=()=>{
