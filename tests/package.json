@@ -1,0 +1,14 @@
+{
+  "name": "unjeweled-tests",
+  "version": "1.0.0",
+  "description": "Headless tests for Unjeweled",
+  "scripts": {
+    "test": "node regress.js && node fuzz.js 40 1 && node fuzz.js 40 2",
+    "test:browser": "python3 layout.py && python3 browser.py"
+  },
+  "type": "commonjs",
+  "devDependencies": {
+    "jsdom": "^26.1.0"
+  },
+  "private": true
+}

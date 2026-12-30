@@ -38,8 +38,20 @@ body.blazing #fire{opacity:1}
 body:not(.blazing) #fire{animation:none}
 body.blazing #board{box-shadow:inset 0 0 0 2px #ffb347,0 0 30px #ff7b00}
 @keyframes flicker{to{transform:scaleY(1.08);filter:brightness(1.2)}}
-#app{width:min(calc(100vw - 16px),calc(100dvh - 265px),520px);display:flex;flex-direction:column;gap:8px;margin:auto 0}
-body.saga #app{width:min(calc(100vw - 16px),calc(100dvh - 295px),520px)}
+#app{width:min(calc(100vw - 16px),calc(100vh - 265px),520px);width:min(calc(100vw - 16px),calc(100dvh - 265px),520px);display:flex;flex-direction:column;gap:8px;margin:auto 0}
+body.saga #app{width:min(calc(100vw - 16px),calc(100vh - 295px),520px);width:min(calc(100vw - 16px),calc(100dvh - 295px),520px)}
+/* Phones on their side: board on the left at full height, scores and buttons beside it */
+@media (orientation:landscape) and (max-height:540px){
+  body{padding:max(8px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));justify-content:center}
+  #app,body.saga #app{--b:min(calc(100vh - 16px),calc(100vw - 270px));--b:min(calc(100dvh - max(8px,env(safe-area-inset-top)) - max(8px,env(safe-area-inset-bottom))),
+      calc(100vw - 254px - max(8px,env(safe-area-inset-left)) - max(8px,env(safe-area-inset-right))));
+    width:auto;height:var(--b);display:grid;grid-template-columns:var(--b) minmax(220px,340px);grid-template-rows:1fr repeat(7,auto) 1fr;column-gap:14px;row-gap:6px;margin:auto}
+  #wrap{grid-column:1;grid-row:1/-1;width:var(--b)}
+  h1{grid-column:2;grid-row:2}#modeName{grid-column:2;grid-row:3;margin-top:0}.stats{grid-column:2;grid-row:4}#goal{grid-column:2;grid-row:5}
+  #progBar{grid-column:2;grid-row:6}.ignrow{grid-column:2;grid-row:7}.btns{grid-column:2;grid-row:8;flex-wrap:wrap}
+  .btns button{min-width:44px}
+  #replayBtn{bottom:12px;transform:translateX(-50%)}
+}
 h1{margin:0;text-align:center;font-size:clamp(20px,6vw,28px);letter-spacing:.04em;line-height:1.1;
   background:linear-gradient(90deg,#ffd6e7,#fff3b0,#b9fbc0,#a3c4f3,#e4c1f9);-webkit-background-clip:text;background-clip:text;color:transparent}
 #modeName{text-align:center;font-size:12px;opacity:.7;margin-top:-6px;letter-spacing:.1em;text-transform:uppercase}
@@ -217,12 +229,26 @@ body.saga .pop .g{transform:none;opacity:1;animation:candyPop .24s ease-in var(-
 @keyframes sqv{45%{transform:scale(.86,1.16)}}
 @keyframes candyPop{0%{transform:scale(1)}30%{transform:scale(1.2);filter:brightness(2.4) saturate(.5)}100%{transform:scale(.1);opacity:0;filter:brightness(3)}}
 body.saga .float{animation:riseB 1.05s ease-out forwards}
+/* keyboard + screen reader */
+.sr{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0;padding:0}
+#board:focus{outline:none}
+#board:focus-visible{outline:3px solid #fff3b0;outline-offset:3px}
+#cursor{position:absolute;left:0;top:0;width:12.5%;height:12.5%;z-index:3;pointer-events:none;display:none;border-radius:12px;
+  box-shadow:inset 0 0 0 3px #fff,inset 0 0 0 5px rgba(0,0,0,.55);transition:transform .1s}
+#board:focus-visible #cursor{display:block}
+button:focus-visible{outline:3px solid #fff3b0;outline-offset:2px}
 @keyframes riseB{0%{transform:translate(-50%,-50%) scale(.4);opacity:0}18%{transform:translate(-50%,-50%) scale(1.25);opacity:1}32%{transform:translate(-50%,-50%) scale(1)}100%{transform:translate(-50%,-170%);opacity:0}}
+@media (prefers-reduced-motion:reduce){
+  body::before,#fire,body.blazing #ign,.flyo,.g .ov,.cube,body.saga .cbomb .g>svg,#replayTag,#wrap.shake{animation:none}
+  .flame .g,.star .g,.nova .g,.fruit .g,.striped .g,.wrapped .g,.prism .g>svg:first-child,.armed .g,.flyg.danger .g,.bomb.danger .bombc,.sel .g{animation:none}
+  .hint .g{animation:none;filter:drop-shadow(0 0 8px #fff3b0) brightness(1.35)}
+  #cursor{transition:none}
+}
 </style>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs id="defs"></defs></svg>
-<div id="fire"></div>
+<div id="fire" aria-hidden="true"></div>
 <div id="app">
   <h1>Unjeweled</h1>
   <div id="modeName">Classic</div>
@@ -235,27 +261,30 @@ body.saga .float{animation:riseB 1.05s ease-out forwards}
   <div class="bar" id="progBar"><i id="prog"></i></div>
   <div class="ignrow"><span>🔥</span><div class="bar"><i id="ign"></i></div><span id="mult">x1</span></div>
   <div id="wrap">
-    <div id="board"><div id="cells"></div><div id="dark"></div><div id="ice"></div></div>
-    <canvas id="cv"></canvas>
-    <div id="fx"></div>
+    <div id="board" tabindex="0" role="application" aria-roledescription="game board" aria-describedby="srCursor"
+      aria-label="Game board. Arrow keys move. Enter or Space picks a gem, then a neighbour to swap. Shift and an arrow swaps straight away. H shows a hint."><div id="cells"></div><div id="dark"></div><div id="ice"></div><div id="cursor"></div></div>
+    <canvas id="cv" aria-hidden="true"></canvas>
+    <div id="fx" aria-hidden="true"></div>
     <div id="flash"></div>
-    <div id="replayTag">REPLAY</div>
+    <div id="replayTag" aria-hidden="true">REPLAY</div>
     <button id="replayBtn">▶ Instant Replay</button>
   </div>
   <div class="btns">
-    <button id="hintBtn">💡 Hint</button>
-    <button id="shuffleBtn" class="no-saga">🔀 Mix</button>
-    <button id="detBtn" class="no-saga">💥 3</button>
-    <button id="timeBtn">⏱ +10</button>
-    <button id="hammerBtn" class="saga-only">🔨</button>
-    <button id="switchBtn" class="saga-only">🔄</button>
-    <button id="movesBtn" class="saga-only">➕</button>
-    <button id="fishBtn" class="saga-only">🐟</button>
-    <button id="menuBtn">☰</button>
+    <button id="hintBtn" aria-label="Hint">💡 Hint</button>
+    <button id="shuffleBtn" class="no-saga" aria-label="Mix the board">🔀 Mix</button>
+    <button id="detBtn" class="no-saga" aria-label="Detonator">💥 3</button>
+    <button id="timeBtn" aria-label="Add 10 seconds">⏱ +10</button>
+    <button id="hammerBtn" class="saga-only" aria-label="Lollipop hammer" aria-pressed="false">🔨</button>
+    <button id="switchBtn" class="saga-only" aria-label="Free switch" aria-pressed="false">🔄</button>
+    <button id="movesBtn" class="saga-only" aria-label="Five extra moves">➕</button>
+    <button id="fishBtn" class="saga-only" aria-label="Jelly fish">🐟</button>
+    <button id="menuBtn" aria-label="Menu">☰</button>
   </div>
+  <div id="sr" class="sr" aria-live="polite" aria-atomic="true"></div>
+  <div id="srCursor" class="sr" aria-live="polite" aria-atomic="true"></div>
 </div>
-<div class="modal" id="menu"><div class="card">
-  <h2>Menu</h2>
+<div class="modal" id="menu" role="dialog" aria-modal="true" aria-labelledby="menuH"><div class="card">
+  <h2 id="menuH">Menu</h2>
   <button id="mapBtn" class="saga-only">🗺️ Level map</button>
   <h3>Game modes</h3>
   <div id="modeList" style="display:flex;flex-direction:column;gap:6px"></div>
@@ -268,29 +297,29 @@ body.saga .float{animation:riseB 1.05s ease-out forwards}
   <p id="menuTip">Saves automatically. 💥 Detonator blows up every special gem; earn one each level.</p>
   <button class="close">Close</button>
 </div></div>
-<div id="nudge"><b>💾 Keep your progress safe</b>
+<div id="nudge" role="dialog" aria-label="Keep your progress safe"><b>💾 Keep your progress safe</b>
   <span>Safari can erase game data after 7 days away, and the Home Screen app keeps separate saves from Safari. A backup code lets you get it all back.</span>
   <div class="btns"><button id="nudgeCopy">📋 Copy backup code</button><button id="nudgeLater">Not now</button></div>
 </div>
-<div class="modal" id="badges"><div class="card">
-  <h2>Badges</h2>
+<div class="modal" id="badges" role="dialog" aria-modal="true" aria-labelledby="badgesH"><div class="card">
+  <h2 id="badgesH">Badges</h2>
   <div id="badgeList" style="display:flex;flex-direction:column;gap:6px"></div>
   <button class="close">Close</button>
 </div></div>
-<div class="modal" id="over"><div class="card">
+<div class="modal" id="over" role="dialog" aria-modal="true" aria-labelledby="overTitle"><div class="card">
   <h2 id="overTitle">Time's up!</h2>
   <div class="big" id="overScore">0</div>
   <p id="overBest"></p>
   <button id="againBtn">🔁 Play again</button>
   <button id="backBtn">↩ Back to my game</button>
 </div></div>
-<div class="modal" id="spinner"><div class="card">
-  <h2>💣 Disarm the bomb!</h2>
+<div class="modal" id="spinner" role="dialog" aria-modal="true" aria-labelledby="spinnerH"><div class="card">
+  <h2 id="spinnerH">💣 Disarm the bomb!</h2>
   <p id="spinMsg">Tap STOP when the needle is in the green</p>
   <div class="dial" id="dial"><div id="needle"></div></div>
   <button id="stopBtn" style="font-size:20px;padding:14px">STOP</button>
 </div></div>
-<div class="modal" id="start"><div class="card">
+<div class="modal" id="start" role="dialog" aria-modal="true" aria-labelledby="startTitle"><div class="card">
   <h2 id="startTitle">Level 1</h2>
   <div class="goals" id="startGoals"></div>
   <p id="startMoves"></p>
@@ -300,8 +329,8 @@ body.saga .float{animation:riseB 1.05s ease-out forwards}
   <button id="playBtn" style="background:#ff6b9d;font-size:18px;padding:12px">▶ Play</button>
   <button class="openMap">🗺️ Level map</button>
 </div></div>
-<div class="modal" id="win"><div class="card">
-  <h2>Level complete! 🎉</h2>
+<div class="modal" id="win" role="dialog" aria-modal="true" aria-labelledby="winH"><div class="card">
+  <h2 id="winH">Level complete! 🎉</h2>
   <div class="stars" id="winStars"></div>
   <div class="big" id="winScore">0</div>
   <p id="winReward"></p>
@@ -309,15 +338,15 @@ body.saga .float{animation:riseB 1.05s ease-out forwards}
   <button id="replayLvlBtn">🔁 Play again</button>
   <button class="openMap">🗺️ Level map</button>
 </div></div>
-<div class="modal" id="fail"><div class="card">
+<div class="modal" id="fail" role="dialog" aria-modal="true" aria-labelledby="failTitle"><div class="card">
   <h2 id="failTitle">Out of moves!</h2>
   <p id="failMsg"></p>
   <button id="failMovesBtn" style="background:#ff6b9d">➕ 5 more moves</button>
   <button id="retryBtn">🔁 Try again</button>
   <button class="openMap">🗺️ Level map</button>
 </div></div>
-<div class="modal" id="map"><div class="card">
-  <h2>🗺️ Level map</h2>
+<div class="modal" id="map" role="dialog" aria-modal="true" aria-labelledby="mapH"><div class="card">
+  <h2 id="mapH">🗺️ Level map</h2>
   <p id="mapStars"></p>
   <div class="mapgrid" id="mapGrid"></div>
   <button id="mapClose">Close</button>
@@ -507,7 +536,7 @@ let timeLeft=0, extraUsed=false, runOver=false, overMsg='', bonusMult=0;
 let iceH=[], iceSpeed=[], iceT=0, flyMoves=0;
 let busy=false, selected=null, hintTimer=null, hinted=[], hintReadyAt=0;
 let pending=null, queued=0, chain=0, lastMatchAt=0, ignition=0, blazeUntil=0, moveBlazing=false;
-let rec=null, replay=null, replayRec=null;
+let rec=null, replay=null, replayRec=null, cascading=0;
 const els=new Map();
 
 // All in-move randomness goes through rnd() so a move can be recorded and replayed exactly
@@ -599,6 +628,7 @@ function sync(){
     if(el) setPos(el,r,c);else makeEl(g,r,c);
   }
   for(const [id,el] of els) if(!alive.has(id)){el.remove();els.delete(id)}
+  if(selected!==null) showSel();
 }
 function resync(){boardEl.classList.add('noanim');sync();boardEl.offsetWidth;boardEl.classList.remove('noanim')}
 function dropIn(){
@@ -778,10 +808,20 @@ function fx(cls,k,html){
   const [x,y]=cellCenterPct(k);d.style.left=x+'%';d.style.top=y+'%';
   if(html) d.innerHTML=html;
   fxEl.appendChild(d);d.addEventListener('animationend',()=>d.remove());
+  setTimeout(()=>d.remove(),3000);
 }
 function toast(text,kind){
   const d=document.createElement('div');d.className='toast'+(kind?' '+kind:'');d.textContent=text;
   fxEl.appendChild(d);d.addEventListener('animationend',()=>d.remove());
+  setTimeout(()=>d.remove(),3000); // in case animationend never fires
+  say(text);
+}
+// Screen reader announcements: everything said within a second is read together
+let srQ=[],srT=null;
+function say(text){
+  if(replay) return;
+  srQ.push(text);$('#sr').textContent=srQ.join('. ');
+  clearTimeout(srT);srT=setTimeout(()=>{srQ=[]},1000);
 }
 function shake(){wrapEl.classList.remove('shake');wrapEl.offsetWidth;wrapEl.classList.add('shake')}
 function pulseBg(){document.body.classList.add('pulse');setTimeout(()=>document.body.classList.remove('pulse'),250)}
@@ -937,7 +977,9 @@ async function takePending(){
   return r;
 }
 
-async function cascade(preset,swapPos,firstFx){
+// Only a running cascade picks up a move made mid-air; see trySwap
+async function cascade(...a){cascading++;try{return await cascadeRun(...a)}finally{cascading--}}
+async function cascadeRun(preset,swapPos,firstFx){
   let step=0,movePts=0;
   while(true){
     // wrapped candies that already went off once explode a second time after the board settles
@@ -970,7 +1012,7 @@ async function cascade(preset,swapPos,firstFx){
       if(k===undefined) k=run.cells[len>>1];
       if(used.has(k)) continue;
       used.add(k);
-      creations.push({k,special,color:special===2?-1:run.color});
+      creations.push({k,special,color:special===2?-1:run.color,cells:run.cells});
     }
     if(!saga) for(const sq of m.squares){
       if(sq.cells.some(k=>claimed.has(k))) continue;
@@ -979,7 +1021,7 @@ async function cascade(preset,swapPos,firstFx){
       if(k===undefined) k=sq.cells[0];
       if(used.has(k)) continue;
       used.add(k);
-      creations.push({k,special:1,color:sq.color});
+      creations.push({k,special:1,color:sq.color,cells:sq.cells});
     }
     const q=[...clear],booms=[],novas=[],stars=[],stripes=[],cubes=[],prisms=[],keep=new Set();
     const add=k=>{if(!clear.has(k)&&at(k)){clear.add(k);q.push(k)}};
@@ -1106,7 +1148,10 @@ async function cascade(preset,swapPos,firstFx){
     await wait(saga?200+maxD:150);
     for(const k of [...ks,...destroyed]) board[k/N|0][k%N]=null;
     for(const cr of creations){
-      placeSpecial(cr.k,{id:nextId++,color:cr.color,special:cr.special});
+      // a wrapped candy waiting for its second blast keeps its cell; the new special takes a free cell of the same match
+      const k=at(cr.k)?cr.cells.find(j=>!at(j)&&!holes.has(j)):cr.k;
+      if(k===undefined) continue;
+      placeSpecial(k,{id:nextId++,color:cr.color,special:cr.special});
       badge({1:'flame',2:'cube',3:'star',4:'nova',7:'striped',8:'striped',9:'wrapped'}[cr.special]);
     }
     for(const cv2 of conversions){const g=at(cv2.k);if(g) placeSpecial(cv2.k,{...strip(g),id:nextId++,special:cv2.special})}
@@ -1206,25 +1251,40 @@ const fromSnap=s=>s.map(row=>row.map(g=>g&&{...g,id:nextId++}));
 async function trySwap(a,b){
   if(replay||runOver) return;
   if(mode==='saga'&&extra.moves<=0&&armedTool!=='switch') return;
-  if(busy){pending=[a,b];select(null);return}
+  // A move made while gems are falling joins the running cascade. Anything else that keeps the board
+  // busy (Mix, a level-up board, the bomb dial, Sugar Crush) would replay it later on a different board, so drop it.
+  if(busy){if(cascading) pending=[a,b];select(null);return}
   const force=armedTool==='switch';
   busy=true;stopHint();select(null);hideReplay();chocHit=false;
   rec={start:snapshot(),swap:[a,b],rng:[]};
-  const r=await applySwap(a,b,force);
-  if(!r){rec=null;busy=false;armHint();return}
-  if(force){boosts.switch--;setTool(null)}
-  const res=await cascade(r.preset,r.swapPos,r.fx);
+  let r,res;
+  cascading++;
+  try{
+    r=await applySwap(a,b,force);
+    if(r){
+      if(force){boosts.switch--;setTool(null)}
+      res=await cascade(r.preset,r.swapPos,r.fx);
+    }
+  }finally{cascading--}
+  if(!r){
+    rec=null;busy=false;armHint();
+    if(pending){const [p1,p2]=pending;pending=null;trySwap(p1,p2)}
+    return;
+  }
   const R=rec;rec=null;
   if(mode!=='saga'&&!R.invalid&&(res.steps>=4||res.pts>=4000)) offerReplay(R);
   if(res.pts>=5000) badge('bigmove');
   await afterMoves(force);
+  say(`Score ${score.toLocaleString()}`+(mode==='saga'&&!runOver?`, ${extra.moves} moves left`:''));
   busy=false;
   if(runOver) return;
   if(pending){const [p1,p2]=pending;pending=null;trySwap(p1,p2)}
 }
 async function afterMove(isBoost){
-  if(!isBoost&&(mode==='classic'||mode==='saga')) await tickBombs();
-  if(!isBoost&&mode==='saga'&&!runOver) chocolateSpread();
+  // A Saga move that meets the goals wins straight away: no bomb tick or chocolate spread can take it back
+  const won=mode==='saga'&&goalsDone()&&(extra.moves<=0||!extra.goals.every(g=>g.t==='score'));
+  if(!isBoost&&!won&&(mode==='classic'||mode==='saga')) await tickBombs();
+  if(!isBoost&&!won&&mode==='saga'&&!runOver) chocolateSpread();
   if(mode==='saga'&&!runOver) await sagaCheck();
   if(!isBoost&&mode==='fly') await flyStep();
   if(mode==='mine') await mineStep();
@@ -1489,6 +1549,7 @@ function setTool(t){
   armedTool=t;
   boardEl.classList.toggle('tool',!!t);
   $('#hammerBtn').classList.toggle('cur',t==='hammer');$('#switchBtn').classList.toggle('cur',t==='switch');
+  $('#hammerBtn').setAttribute('aria-pressed',t==='hammer');$('#switchBtn').setAttribute('aria-pressed',t==='switch');
 }
 async function boostCascade(cells){
   busy=true;stopHint();select(null);chocHit=true;
@@ -1605,34 +1666,44 @@ function hudInfo(){
   return [mode==='zen'?'Zen Lv':'Level',level,(score-levelStart)/need(level),false];
 }
 let lastGoal='';
+// The HUD refreshes 10 times a second; only touch the DOM when a value actually changes
+const hudEl={},H=id=>hudEl[id]||(hudEl[id]=document.getElementById(id));
+function setText(id,v){const e=H(id);v=String(v);if(e._t!==v){e._t=v;e.textContent=v}}
+function setStyle(id,prop,v){const e=H(id),k='_s'+prop;if(e[k]!==v){e[k]=v;e.style[prop]=v}}
+function setAttr(id,a,v){const e=H(id),k='_a'+a;if(e[k]!==v){e[k]=v;e.setAttribute(a,v)}}
+const BTN_NAME={hammerBtn:'Lollipop hammer',switchBtn:'Free switch',movesBtn:'Five extra moves',fishBtn:'Jelly fish'};
+const setCls=(id,c,on)=>{const e=H(id);if(e.classList.contains(c)!==!!on) e.classList.toggle(c,!!on)};
 function updateHUD(){
   const now=performance.now(),[label,val,prog,warn]=hudInfo(),saga=mode==='saga';
-  $('#modeName').textContent=MODES.find(x=>x[0]===mode)[1].replace(/^\S+ /,'');
-  $('#lvlLabel').textContent=label;
-  $('#level').textContent=val;
-  $('#score').textContent=score.toLocaleString();
-  $('#bestLabel').textContent=saga?'Level':'Best';
-  $('#best').textContent=saga?extra.n:(bests[mode]||0).toLocaleString();
-  $('#prog').style.width=Math.max(0,Math.min(100,prog*100))+'%';
-  $('#progBar').classList.toggle('warn',warn);
+  setText('modeName',MODES.find(x=>x[0]===mode)[1].replace(/^\S+ /,''));
+  setText('lvlLabel',label);
+  setText('level',val);
+  setText('score',score.toLocaleString());
+  setText('bestLabel',saga?'Level':'Best');
+  setText('best',saga?extra.n:(bests[mode]||0).toLocaleString());
+  setStyle('prog','width',Math.round(Math.max(0,Math.min(100,prog*100))*10)/10+'%');
+  setCls('progBar','warn',warn);
   if(saga){
     const html=extra.goals.map(g=>{const [f,txt]=goalState(g);return `<span class="chip${f>=1?' done':''}">${txt}</span>`}).join('');
-    if(html!==lastGoal){$('#goal').innerHTML=html;lastGoal=html}
+    if(html!==lastGoal){H('goal').innerHTML=html;lastGoal=html}
   }
-  $('#ign').style.width=(now<blazeUntil?(blazeUntil-now)/80:ignition)+'%';
-  const m=curMult();$('#mult').textContent='x'+m;$('#mult').classList.toggle('hot',m>1);
-  $('#soundBtn').textContent=soundOn?'🔊 Sound: On':'🔇 Sound: Off';
+  setStyle('ign','width',Math.round(now<blazeUntil?(blazeUntil-now)/80:ignition)+'%');
+  const m=curMult();setText('mult','x'+m);setCls('mult','hot',m>1);
+  setText('soundBtn',soundOn?'🔊 Sound: On':'🔇 Sound: Off');
   const h=Math.ceil((hintReadyAt-now)/1000);
-  $('#hintBtn').textContent=h>0?`💡${h}s`:saga?'💡':'💡 Hint';$('#hintBtn').classList.toggle('dim',h>0);
-  $('#detBtn').textContent='💥 '+(boosts.det||0);$('#detBtn').classList.toggle('dim',!boosts.det);
-  $('#timeBtn').style.display=mode==='blitz'?'':'none';$('#timeBtn').classList.toggle('dim',extraUsed);
+  setText('hintBtn',h>0?`💡${h}s`:saga?'💡':'💡 Hint');setCls('hintBtn','dim',h>0);
+  setText('detBtn','💥 '+(boosts.det||0));setCls('detBtn','dim',!boosts.det);
+  setStyle('timeBtn','display',mode==='blitz'?'':'none');setCls('timeBtn','dim',extraUsed);
   for(const [id,k,icon] of [['hammerBtn','hammer','🔨'],['switchBtn','switch','🔄'],['movesBtn','moves5','➕'],['fishBtn','fish','🐟']]){
-    $('#'+id).textContent=icon+(boosts[k]||0);$('#'+id).classList.toggle('dim',!boosts[k]);
+    setText(id,icon+(boosts[k]||0));setCls(id,'dim',!boosts[k]);setAttr(id,'aria-label',BTN_NAME[id]+', '+(boosts[k]||0)+' left');
   }
-  $('#menuTip').textContent=saga?'Saves automatically. Boosters: 🔨 smash one candy · 🔄 swap any two · ➕ 5 more moves · 🐟 clears 3 jelly. Win levels to earn more.'
-    :'Saves automatically. 💥 Detonator blows up every special gem; earn one each level.';
+  setAttr('detBtn','aria-label','Detonator, '+(boosts.det||0)+' left');
+  setAttr('hintBtn','aria-label',h>0?`Hint, ready in ${h} seconds`:'Hint');
+  setText('menuTip',saga?'Saves automatically. Boosters: 🔨 smash one candy · 🔄 swap any two · ➕ 5 more moves · 🐟 clears 3 jelly. Win levels to earn more.'
+    :'Saves automatically. 💥 Detonator blows up every special gem; earn one each level.');
 }
 setInterval(()=>{
+  if(document.hidden) return; // the Blitz clock and rising ice wait while the app is in the background
   const now=performance.now();
   if(now>=blazeUntil){
     if(document.body.classList.contains('blazing')){document.body.classList.remove('blazing');ignition=0}
@@ -1898,10 +1969,16 @@ function play(type,level=1){
 }
 
 // ---------- input ----------
+// The selection is a cell, so the highlight follows whichever gem is in that cell (gems can fall while one is selected)
 function select(k){
-  if(selected!==null){const g=at(selected);if(g) els.get(g.id)?.classList.remove('sel')}
-  selected=null;
-  if(k!==null&&at(k)){selected=k;els.get(at(k).id).classList.add('sel')}
+  selected=k!==null&&at(k)?k:null;
+  showSel();
+}
+function showSel(){
+  boardEl.querySelectorAll('.gem.sel').forEach(e=>e.classList.remove('sel'));
+  if(selected===null) return;
+  const g=at(selected);
+  if(g) els.get(g.id)?.classList.add('sel');else selected=null;
 }
 function tap(k){
   if(replay||runOver) return;
@@ -1919,14 +1996,14 @@ function keyFromPoint(e){
 let drag=null;
 boardEl.addEventListener('pointerdown',e=>{
   unlockAudio();
-  if(replay||runOver) return;
+  if(!e.isPrimary||e.button>0||replay||runOver) return; // ignore a second finger and right/middle clicks
   const k=keyFromPoint(e);if(k===null) return;
   if(armedTool==='hammer'){if(!busy) useHammer(k);return}
-  drag={k,x:e.clientX,y:e.clientY,moved:false};
+  drag={k,id:e.pointerId,x:e.clientX,y:e.clientY,moved:false};
   boardEl.setPointerCapture(e.pointerId);
 });
 boardEl.addEventListener('pointermove',e=>{
-  if(!drag||drag.moved) return;
+  if(!drag||drag.moved||e.pointerId!==drag.id) return;
   const dx=e.clientX-drag.x,dy=e.clientY-drag.y,cs=boardEl.clientWidth/N;
   if(Math.max(Math.abs(dx),Math.abs(dy))<cs*.3) return;
   drag.moved=true;
@@ -1934,8 +2011,80 @@ boardEl.addEventListener('pointermove',e=>{
   const [rr,cc]=Math.abs(dx)>Math.abs(dy)?[r,c+Math.sign(dx)]:[r+Math.sign(dy),c];
   if(rr>=0&&rr<N&&cc>=0&&cc<N) trySwap(drag.k,rr*N+cc);
 });
-boardEl.addEventListener('pointerup',()=>{if(drag&&!drag.moved) tap(drag.k);drag=null});
-boardEl.addEventListener('pointercancel',()=>{drag=null});
+boardEl.addEventListener('pointerup',e=>{
+  unlockAudio(); // iOS Safari only lets audio start from touchend, not touchstart
+  if(!drag||e.pointerId!==drag.id) return;
+  if(!drag.moved) tap(drag.k);
+  drag=null;
+});
+boardEl.addEventListener('pointercancel',e=>{if(drag&&e.pointerId===drag.id) drag=null});
+
+// ---------- keyboard ----------
+// Arrow keys move a cursor; Enter/Space works like a tap; Shift+arrow swaps straight away; H shows a hint
+let cur=0;
+const GEM_NAME=['red','orange','yellow','green','blue','purple','white'],CANDY_NAME=['red','orange','yellow','green','blue','purple','pink'];
+const SPECIAL_NAME={1:'flame',3:'star',4:'supernova',5:'fruit',6:'prism',7:'striped across',8:'striped down',9:'wrapped'};
+function describe(k){
+  const g=at(k),saga=mode==='saga';
+  if(!g) return 'empty';
+  let t;
+  if(g.dirt) t='dirt'+(g.dirt>1?`, ${g.dirt} layers`:'');
+  else if(g.block) t=(BLOCK_NAME[g.block]||'blocker')+(g.hp>1?`, ${g.hp} layers`:'');
+  else if(g.ing) t='nut ingredient';
+  else if(g.special===2) t=saga?'colour bomb':'hypercube';
+  else t=(saga?CANDY_NAME:GEM_NAME)[g.color]+(SPECIAL_NAME[g.special]?' '+SPECIAL_NAME[g.special]:'')+(saga?' candy':' gem');
+  if(g.locked) t+=', locked';
+  if(g.bomb!==undefined) t+=`, bomb ${g.bomb|0}`;
+  if(g.fly) t+=', butterfly';
+  if(g.time) t+=', plus 5 seconds';
+  if(saga&&extra.jelly&&extra.jelly[k]>0) t+=', on jelly';
+  return t;
+}
+function showCursor(){
+  $('#cursor').style.transform=`translate(${cur%N*100}%,${(cur/N|0)*100}%)`;
+  $('#srCursor').textContent=`Row ${(cur/N|0)+1}, column ${cur%N+1}: ${describe(cur)}${selected===cur?', picked':''}`;
+}
+const DIRS={ArrowLeft:[0,-1],ArrowRight:[0,1],ArrowUp:[-1,0],ArrowDown:[1,0]};
+boardEl.addEventListener('keydown',e=>{
+  if(menuOpen()||e.ctrlKey||e.metaKey||e.altKey) return;
+  unlockAudio();
+  const d=DIRS[e.key];
+  if(d){
+    e.preventDefault();
+    const r=(cur/N|0)+d[0],c=cur%N+d[1];
+    if(r<0||r>=N||c<0||c>=N) return;
+    const k=r*N+c;
+    if(e.shiftKey&&!replay&&!runOver&&armedTool!=='hammer') trySwap(cur,k);
+    cur=k;showCursor();
+  }else if(e.key==='Enter'||e.key===' '){
+    e.preventDefault();
+    if(replay||runOver) return;
+    if(armedTool==='hammer'){if(!busy) useHammer(cur);return}
+    tap(cur);showCursor();
+  }else if(e.key==='Escape'){
+    if(selected!==null||armedTool){e.preventDefault();e.stopPropagation();select(null);setTool(null);showCursor()}
+  }else if(e.key==='h'||e.key==='H') $('#hintBtn').onclick();
+});
+boardEl.addEventListener('focus',showCursor);
+// Dialogs: focus moves into a dialog when it opens, Tab stays inside it, Escape closes the ones that have a Close button
+const dialogButtons=m=>[...m.querySelectorAll('button:not([disabled])')].filter(b=>b.getClientRects().length);
+const modalMO=new MutationObserver(()=>{
+  const open=$('.modal.open');
+  if(open&&!open.contains(document.activeElement)) dialogButtons(open)[0]?.focus();
+});
+document.querySelectorAll('.modal').forEach(m=>modalMO.observe(m,{attributes:true,attributeFilter:['class']}));
+document.addEventListener('keydown',e=>{
+  const open=$('.modal.open');
+  if(!open) return;
+  if(e.key==='Escape'){const c=open.querySelector('.close,#mapClose');if(c){e.preventDefault();c.click()}}
+  else if(e.key==='Tab'){
+    const f=dialogButtons(open);
+    if(!f.length) return;
+    const i=f.indexOf(document.activeElement);
+    if(e.shiftKey&&i<=0){e.preventDefault();f[f.length-1].focus()}
+    else if(!e.shiftKey&&(i===-1||i===f.length-1)){e.preventDefault();f[0].focus()}
+  }
+});
 
 function closeModals(){document.querySelectorAll('.modal').forEach(m=>m.classList.remove('open'))}
 $('#hintBtn').onclick=()=>{
